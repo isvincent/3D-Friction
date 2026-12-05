@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>摩擦力生活小鎮</title>
+<meta name="description" content="摩擦力生活小鎮：互動 3D 物理小鎮，透過推箱子、汽車煞車、溜滑梯三個情境，學習靜摩擦力與動摩擦力。">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#bfe0f7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="摩擦力小鎮">
+<link rel="icon" href="icons/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<style>
+/* VOICE: 明亮、好奇的科學小鎮，像兒童科學館的立體模型
+   IDEA: 一座可以拿在手上轉的「物理小鎮模型」，每個角落都是實驗台
+   PICTURE: 全螢幕 3D 小鎮，HUD 儀表像真的車速表與測力計
+   COLOUR and TYPE: 天空藍底、木箱橘為重點色、深墨字；Noto Sans TC
+   LAYOUT: 上方站點切換列，右側（手機為下方）實驗控制面板 */
+:root{--bg:rgba(255,255,255,.93);--ink:#1d2733;--mute:#5b6876;--accent:#e8613c;--blue:#2f6fde;--red:#d63a3a;--green:#1f9d55;--line:#dde3ea;--soft:#f2f5f8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe0f7;color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#top{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:5}
+.chip{pointer-events:auto;background:var(--bg);backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 4px 18px rgba(20,40,70,.16)}
+#brand{padding:8px 14px;font-weight:800;font-size:17px;display:flex;gap:8px;align-items:center}
+#brand i{width:12px;height:12px;border-radius:3px;background:var(--accent);display:inline-block}
+#nav{display:flex;gap:4px;padding:5px;overflow-x:auto;max-width:100%}
+#nav button,.tb{border:0;background:transparent;padding:8px 12px;border-radius:10px;font:inherit;font-weight:700;color:var(--mute);white-space:nowrap;cursor:pointer;min-height:40px}
+#nav button.on{background:var(--ink);color:#fff}
+#nav button:focus-visible,.tb:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#tools{display:flex;gap:4px;padding:5px}
+#tools .tb.on{background:#ffe3d8;color:var(--accent)}
+#panel{position:fixed;right:12px;top:72px;bottom:12px;width:360px;display:flex;flex-direction:column;z-index:5;overflow:hidden}
+#panel.collapsed{bottom:auto}
+#panel.collapsed #pBody{display:none}
+#pHead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);gap:8px}
+#pHead h2{margin:0;font-size:17px}
+#pBody{overflow-y:auto;padding:12px 14px 18px;-webkit-overflow-scrolling:touch}
+.sec{display:none}.sec.on{display:block}
+.lead{margin:0 0 10px;color:var(--mute);font-size:14px}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:4px}
+.ctl label span{color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+select{width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.btn{flex:1 1 auto;border:0;border-radius:10px;padding:10px 12px;font:inherit;font-weight:700;cursor:pointer;background:var(--soft);color:var(--ink);min-height:42px}
+.btn.pri{background:var(--accent);color:#fff}
+canvas.g{width:100%;height:auto;display:block;background:#fff;border-radius:12px;border:1px solid var(--line);margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.stat{background:var(--soft);border-radius:10px;padding:6px 9px;font-size:12px;color:var(--mute)}
+.stat b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.state{padding:8px 10px;border-radius:10px;font-weight:800;text-align:center;margin:6px 0;background:#e8f6ee;color:var(--green)}
+.state.warn{background:#fdeaea;color:var(--red)}.state.mid{background:#fff3dc;color:#b06a00}
+.note{background:#f7f2ea;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.note b{display:block;margin-bottom:2px}
+.f{font-family:"Times New Roman",serif;font-style:italic;white-space:nowrap}
+.cards{display:grid;gap:8px;margin-top:10px}
+.card{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px;cursor:pointer;font:inherit;color:var(--ink)}
+.card .n{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800}
+.card small{display:block;color:var(--mute)}
+#hint{position:fixed;left:12px;bottom:12px;z-index:4;padding:8px 12px;font-size:13px;color:var(--mute)}
+#bubble{position:fixed;z-index:6;max-width:240px;background:#fff;border-radius:14px;padding:9px 12px;font-size:14px;box-shadow:0 6px 22px rgba(0,0,0,.2);transform:translate(-50%,-100%);pointer-events:none;display:none}
+#bubble b{color:var(--accent);display:block;font-size:13px}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
+#help{position:fixed;inset:0;z-index:10;background:rgba(15,25,40,.45);display:none;place-items:center;padding:16px}
+#help.on{display:grid}
+#help .box{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:18px 20px;max-height:86vh;overflow:auto}
+#help h3{margin:0 0 8px}
+#help ul{padding-left:20px;margin:6px 0}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#bfe0f7;font-weight:800;font-size:18px}
+#top{padding-top:env(safe-area-inset-top)}
+#panel{padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:760px){
+  #top{top:6px;left:6px;right:6px;gap:6px;top:calc(6px + env(safe-area-inset-top))}
+  #brand{font-size:15px;padding:7px 10px}
+  #brand small{display:none}
+  #nav button,.tb{padding:7px 9px;font-size:14px}
+  #panel{left:6px;right:6px;width:auto;top:auto;bottom:6px;bottom:calc(6px + env(safe-area-inset-bottom));max-height:46vh}
+  #panel.collapsed{top:auto;bottom:6px}
+  #hint{display:none}
+}
+@media (max-width:420px){
+  #brand{font-size:13px;padding:6px 8px}
+  #nav{gap:2px}
+  #nav button,.tb{padding:6px 7px;font-size:12.5px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat b{font-size:15px}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #panel{max-height:62vh}
+}
+@media (hover:none) and (pointer:coarse){
+  .btn,.card,#nav button,.tb{min-height:44px}
+}
+</style>
+<canvas id="c" tabindex="0" aria-label="摩擦力生活小鎮 3D 場景"></canvas>
+<div id="loading">小鎮模型載入中…</div>
+
+<div id="top">
+  <div id="brand" class="chip"><i></i>摩擦力生活小鎮</div>
+  <div id="nav" class="chip" role="tablist">
+    <button data-v="O" class="on">全景</button>
+    <button data-v="A">① 推箱子</button>
+    <button data-v="B">② 汽車煞車</button>
+    <button data-v="C">③ 溜滑梯</button>
+  </div>
+  <div id="tools" class="chip">
+    <button class="tb" id="snd" aria-pressed="false">音效：關</button>
+    <button class="tb" id="hlp">說明</button>
+  </div>
+</div>
+
+<aside id="panel" class="chip">
+  <div id="pHead"><h2 id="pTitle">小鎮導覽</h2><button class="tb" id="fold" aria-label="收合面板">收合</button></div>
+  <div id="pBody">
+    <!-- overview -->
+    <section class="sec on" id="secO">
+      <p class="lead">摩擦力是兩個接觸面之間，阻礙「相對運動」或「相對運動趨勢」的力。走路、煞車、溜滑梯都靠它。</p>
+      <div class="note"><b>兩種摩擦力</b>
+        靜摩擦力：物體還沒滑動，大小跟著外力變，<span class="f">0 ≤ f<sub>s</sub> ≤ μ<sub>s</sub>N</span><br>
+        動摩擦力：物體正在滑動，<span class="f">f<sub>k</sub> = μ<sub>k</sub>N</span>，通常 <span class="f">μ<sub>k</sub> &lt; μ<sub>s</sub></span></div>
+      <div class="cards">
+        <button class="card" data-go="A"><span class="n" style="background:#e8613c">1</span><span><b>超市門口・推箱子</b><small>推力多大，箱子才會動？</small></span></button>
+        <button class="card" data-go="B"><span class="n" style="background:#2f6fde">2</span><span><b>馬路・汽車煞車</b><small>雨天、結冰時要多遠才停得住？</small></span></button>
+        <button class="card" data-go="C"><span class="n" style="background:#1f9d55">3</span><span><b>公園・溜滑梯</b><small>為什麼穿雨褲溜不下去？</small></span></button>
+      </div>
+      <div class="note"><b>小鎮裡還能做什麼</b>點擊街上的人物，他們會揮手並告訴你生活中的摩擦力。旋轉木馬、鞦韆、風車、紅綠燈都在運轉中。</div>
+    </section>
+
+    <!-- A -->
+    <section class="sec" id="secA">
+      <p class="lead">超市門口，店員小明要把貨物箱推進倉庫。推力一點一點變大，箱子什麼時候會動？</p>
+      <div class="ctl"><label>推力 F <span id="aFv">0 N</span></label><input type="range" id="aF" min="0" max="500" step="1" value="0"></div>
+      <div class="ctl"><label>箱子質量 m <span id="aMv">20 kg</span></label><input type="range" id="aM" min="10" max="60" step="1" value="20"></div>
+      <div class="ctl"><label>地面材質</label><select id="aS"></select></div>
+      <div class="btns"><button class="btn pri" id="aRamp">自動慢慢加力</button><button class="btn" id="aStop">放手 F=0</button><button class="btn" id="aReset">箱子歸位</button></div>
+      <div id="aState" class="state">靜止：靜摩擦力撐住</div>
+      <canvas class="g" id="aGauge"></canvas>
+      <div class="stats">
+        <div class="stat">正向力 N = mg<b id="aN">–</b></div>
+        <div class="stat">最大靜摩擦 μ<sub>s</sub>N<b id="aFs">–</b></div>
+        <div class="stat">動摩擦力 μ<sub>k</sub>N<b id="aFk">–</b></div>
+        <div class="stat">此刻摩擦力 f<b id="aFn">–</b></div>
+        <div class="stat">加速度 a<b id="aA">–</b></div>
+        <div class="stat">速度 v<b id="aV">–</b></div>
+      </div>
+      <canvas class="g" id="aGraph"></canvas>
+      <div class="note"><b>觀察重點</b>按「自動慢慢加力」：箱子動之前，紅線（摩擦力）會貼著藍線（推力）一起上升；推力超過最大靜摩擦力的瞬間箱子開始滑動，摩擦力掉到較小的動摩擦力。所以「推動很吃力，推著走比較輕鬆」。</div>
+    </section>
+
+    <!-- B -->
+    <section class="sec" id="secB">
+      <p class="lead">駕駛在偵測線（0 m）看到危險，先經過「反應時間」才踩煞車。停止距離＝反應距離＋煞車距離。</p>
+      <div class="ctl"><label>車速 v₀ <span id="bVv">60 km/h</span></label><input type="range" id="bV" min="20" max="100" step="5" value="60"></div>
+      <div class="ctl"><label>路面狀況</label><select id="bR"></select></div>
+      <label class="chk"><input type="checkbox" id="bAbs"> 有 ABS 防鎖死煞車（輪胎不打滑）</label>
+      <label class="chk"><input type="checkbox" id="bDis"> 駕駛分心滑手機（反應 1.5 s，正常 0.75 s）</label>
+      <div class="btns"><button class="btn pri" id="bGo">出發</button><button class="btn" id="bReset">重新開始</button></div>
+      <div id="bState" class="state mid">等待出發</div>
+      <canvas class="g" id="bGauge"></canvas>
+      <div class="stats">
+        <div class="stat">預測反應距離<b id="bPr">–</b></div>
+        <div class="stat">預測煞車距離<b id="bPb">–</b></div>
+        <div class="stat">預測停止距離<b id="bPt">–</b></div>
+        <div class="stat">實際停在<b id="bAt">–</b></div>
+        <div class="stat">減速度 a = μg<b id="bDec">–</b></div>
+        <div class="stat">使用的係數<b id="bMu">–</b></div>
+      </div>
+      <div class="note"><b>公式</b><span class="f">d = v<sub>0</sub>t<sub>r</sub> + v<sub>0</sub><sup>2</sup> ⁄ (2μg)</span><br>車輪鎖死時輪胎在路面上滑動，用動摩擦係數 μ<sub>k</sub>，會留下黑色胎痕；ABS 讓輪胎持續滾動、接觸點不滑動，用的是較大的靜摩擦係數 μ<sub>s</sub>。速度加倍，煞車距離變 4 倍！</div>
+    </section>
+
+    <!-- C -->
+    <section class="sec" id="secC">
+      <p class="lead">公園溜滑梯可以調整角度。坐在頂端的小朋友，會不會滑下來？滑到底有多快？</p>
+      <div class="ctl"><label>滑梯角度 θ <span id="cTv">35°</span></label><input type="range" id="cT" min="10" max="60" step="1" value="35"></div>
+      <div class="ctl"><label>接觸面</label><select id="cM"></select></div>
+      <div class="btns"><button class="btn pri" id="cGo">溜下去！</button><button class="btn" id="cReset">回到頂端</button></div>
+      <div id="cState" class="state mid">坐在頂端</div>
+      <canvas class="g" id="cFbd"></canvas>
+      <div class="stats">
+        <div class="stat">tan θ<b id="cTan">–</b></div>
+        <div class="stat">臨界角 tan⁻¹μ<sub>s</sub><b id="cCrit">–</b></div>
+        <div class="stat">下滑加速度 a<b id="cA">–</b></div>
+        <div class="stat">滑行時間<b id="cTime">–</b></div>
+        <div class="stat">底部速度<b id="cVb">–</b></div>
+        <div class="stat">平台上滑行<b id="cRun">–</b></div>
+      </div>
+      <div class="note"><b>判斷規則</b>沿斜面向下的分力是 <span class="f">mg sinθ</span>，正向力 <span class="f">N = mg cosθ</span>。當 <span class="f">tanθ &gt; μ<sub>s</sub></span> 才會開始滑；滑動後 <span class="f">a = g(sinθ − μ<sub>k</sub>cosθ)</span>。注意：結果和體重無關！</div>
+    </section>
+  </div>
+</aside>
+
+<div id="hint" class="chip">拖曳旋轉・滾輪縮放・右鍵平移・點人物互動</div>
+<div id="bubble"><b id="bubName"></b><span id="bubText"></span></div>
+<div id="help"><div class="box">
+  <h3>操作說明</h3>
+  <ul>
+    <li>電腦：左鍵拖曳旋轉、滾輪縮放、右鍵拖曳平移。</li>
+    <li>手機：單指旋轉、雙指縮放／平移。</li>
+    <li>上方按鈕切換站點；「全景」回到小鎮全貌。</li>
+    <li>點擊任何人物，他會揮手並說明一個摩擦力小知識。</li>
+    <li>「音效」開啟後可聽到箱子摩擦聲、輪胎尖叫聲、引擎與溜滑梯的風聲。</li>
+  </ul>
+  <h3>學習目標</h3>
+  <ul>
+    <li>分辨靜摩擦力與動摩擦力，理解最大靜摩擦力。</li>
+    <li>知道摩擦力與正向力、接觸面材質（摩擦係數）有關。</li>
+    <li>用 <span class="f">v²/(2μg)</span> 推算煞車距離，理解行車安全。</li>
+    <li>用斜面受力分析判斷物體是否下滑。</li>
+  </ul>
+  <p style="font-size:13px;color:#5b6876">摩擦係數為教學用的典型參考值，實際數值隨鞋底、輪胎、溫度與表面狀況而不同。</p>
+  <div class="btns"><button class="btn pri" id="helpClose">開始探索</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const G = 9.8;
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 1) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(d);
+const hasGsap = typeof gsap !== 'undefined';
+const hasTone = typeof Tone !== 'undefined';
+
+/* ---------- data ---------- */
+const SURF = {
+  wood:   { name: '木地板',   mus: 0.50, muk: 0.35, color: 0xc8955a },
+  tile:   { name: '剛拖過的濕磁磚', mus: 0.30, muk: 0.20, color: 0xb9d9ea },
+  carpet: { name: '粗地毯',   mus: 0.80, muk: 0.60, color: 0x9c4f4f },
+  ice:    { name: '溜冰場冰面', mus: 0.10, muk: 0.05, color: 0xe6f8ff }
+};
+const ROAD = {
+  dry:  { name: '乾燥柏油路', mus: 0.90, muk: 0.70, color: 0x3d4046 },
+  wet:  { name: '下雨濕滑路面', mus: 0.60, muk: 0.45, color: 0x2a3340 },
+  sand: { name: '砂石路面', mus: 0.55, muk: 0.45, color: 0x6b5d4a },
+  ice:  { name: '結冰路面', mus: 0.20, muk: 0.10, color: 0x9fb8c8 }
+};
+const SLIDE = {
+  plastic: { name: '乾燥塑膠滑梯（一般褲子）', mus: 0.50, muk: 0.35 },
+  nylon:   { name: '穿尼龍運動褲', mus: 0.30, muk: 0.22 },
+  wet:     { name: '下雨後濕滑', mus: 0.18, muk: 0.12 },
+  rubber:  { name: '穿橡膠雨褲', mus: 0.90, muk: 0.70 }
+};
+const fill = (sel, obj, def) => { sel.innerHTML = Object.entries(obj).map(([k, o]) => `<option value="${k}">${o.name}（μs ${o.mus}／μk ${o.muk}）</option>`).join(''); sel.value = def; };
+fill($('aS'), SURF, 'wood'); fill($('bR'), ROAD, 'dry'); fill($('cM'), SLIDE, 'plastic');
+
+/* ---------- renderer / scene ---------- */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const SKY = 0xbfe0f7;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 150, 460);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 3; controls.maxDistance = 200;
+
+const VIEWS = {
+  O: { pos: [22, 42, 66], tgt: [-6, 0, 6] },
+  A: { pos: [5, 5.5, 15], tgt: [4, 1, 4] },
+  C: { pos: [-13, 6.5, 14], tgt: [-22, 1.8, 4] }
+};
+camera.position.set(...VIEWS.O.pos); controls.target.set(...VIEWS.O.tgt);
+
+scene.add(new THREE.HemisphereLight(0xe2f2ff, 0x5d7a46, 0.95));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.3);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 220 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const SUN_OFF = new THREE.Vector3(30, 65, 28);
+
+/* ---------- helpers ---------- */
+const matCache = {};
+const M = (c, r = 0.8, m = 0) => { const k = c + '_' + r + '_' + m; return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })); };
+function box(w, h, d, mat, x, y, z, par = scene, cast = true) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; par.add(o); return o;
+}
+function cyl(rt, rb, h, mat, x, y, z, par = scene, seg = 16) {
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; par.add(o); return o;
+}
+function plane(w, d, mat, x, y, z, par = scene) {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); o.receiveShadow = true; par.add(o); return o;
+}
+function textSprite(text, { size = 40, color = '#1d2733', bg = 'rgba(255,255,255,.92)', w = 2, h = 1 } = {}) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const x = cv.getContext('2d');
+  x.fillStyle = bg; x.beginPath(); x.roundRect(6, 6, 244, 116, 24); x.fill();
+  x.fillStyle = color; x.font = `bold ${size}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 128, 66);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false })); s.scale.set(w, h, 1); return s;
+}
+function makeScreen(pw, ph, w, h, par = scene) {
+  const cv = document.createElement('canvas'); cv.width = pw; cv.height = ph;
+  const ctx = cv.getContext('2d');
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group();
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  scr.position.z = 0.06; g.add(scr);
+  box(w + 0.2, h + 0.2, 0.1, M(0x2b2f36, 0.5, 0.4), 0, 0, 0, g);
+  par.add(g);
+  return { g, ctx, tex, w: pw, h: ph };
+}
+const FONT = '"Noto Sans TC","Microsoft JhengHei",sans-serif';
+
+/* ---------- ground & road ---------- */
+plane(1500, 420, M(0x86b35e, 1), 220, 0, 0);
+const roadMat = new THREE.MeshStandardMaterial({ color: ROAD.dry.color, roughness: 0.9 });
+plane(680, 8, roadMat, 230, 0.02, 18);
+box(680, 0.15, 4, M(0xcfc8bb, 0.9), 230, 0.075, 12, scene, false);
+box(680, 0.15, 4, M(0xcfc8bb, 0.9), 230, 0.075, 24, scene, false);
+plane(680, 0.15, M(0xf2f2f2, 0.6), 230, 0.03, 14.4);
+plane(680, 0.15, M(0xf2f2f2, 0.6), 230, 0.03, 21.6);
+{ // lane dashes
+  const n = 85, im = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 0.16).rotateX(-Math.PI / 2), M(0xf5f5f5, 0.6), n);
+  const m4 = new THREE.Matrix4(); for (let i = 0; i < n; i++) { m4.makeTranslation(-100 + i * 8, 0.03, 18); im.setMatrixAt(i, m4); } scene.add(im);
+}
+// crosswalk
+for (let i = 0; i < 7; i++) plane(3, 0.55, M(0xf5f5f5, 0.6), -8, 0.031, 14.8 + i * 1.08);
+// plaza & park
+plane(30, 12, M(0xd9d3c6, 0.95), 5, 0.012, 4);
+plane(30, 18, M(0x78a956, 1), -24, 0.011, 1);
+plane(3.2, 3, M(0xe6d29a, 1), -22, 0.02, 9.6); // sandbox
+
+// distance markers along road
+for (let d = 0; d <= 520; d += 10) {
+  cyl(0.06, 0.06, 1, M(d % 50 ? 0xffffff : 0xffcc33, 0.5), d, 0.5, 22.4);
+  const s = textSprite(d + ' m', { size: d % 50 ? 46 : 54, color: d % 50 ? '#1d2733' : '#b45f00' });
+  s.position.set(d, 1.5, 22.4); scene.add(s);
+}
+// detection line at 0 m
+plane(0.4, 8, M(0xffd23f, 0.5), 0, 0.035, 18);
+// street lamps (instanced)
+{
+  const xs = []; for (let x = -90; x <= 540; x += 30) xs.push(x);
+  const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.1, 6, 8), M(0x4b5560, 0.5, 0.5), xs.length);
+  const head = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.18, 0.4), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0b0, emissiveIntensity: 0.6 }), xs.length);
+  const m4 = new THREE.Matrix4();
+  xs.forEach((x, i) => { m4.makeTranslation(x + 15, 3, 25.6); pole.setMatrixAt(i, m4); m4.makeTranslation(x + 15, 6, 25.1); head.setMatrixAt(i, m4); });
+  pole.castShadow = true; scene.add(pole, head);
+}
+// trees (instanced)
+{
+  const pts = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < 90; i++) pts.push([rnd(-90, 540), rnd(29, 70)]);
+  for (let i = 0; i < 40; i++) pts.push([rnd(-80, 60), rnd(-45, -16)]);
+  [[-32, 9], [-12, -6], [-34, -14], [-29, -2], [16, 7], [30, 4], [36, 9]].forEach(p => pts.push(p));
+  for (let i = 0; i < 30; i++) pts.push([rnd(60, 540), rnd(-40, 8)]);
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.25, 2, 8), M(0x7a5236), pts.length);
+  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.6, 1), M(0x4f8f3a, 0.9), pts.length);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
+  pts.forEach(([x, z], i) => {
+    const s = 0.8 + Math.random() * 0.7;
+    m4.compose(p.set(x, s, z), q, sc.set(s, s, s)); trunk.setMatrixAt(i, m4);
+    m4.compose(p.set(x, 2.4 * s + 0.6, z), q.setFromEuler(new THREE.Euler(0, Math.random() * 3, 0)), sc.set(s, s * 1.1, s)); crown.setMatrixAt(i, m4);
+    crown.setColorAt(i, new THREE.Color().setHSL(0.27 + Math.random() * 0.06, 0.45, 0.32 + Math.random() * 0.1));
+  });
+  trunk.castShadow = crown.castShadow = true; scene.add(trunk, crown);
+}
+// clouds
+const clouds = [];
+for (let i = 0; i < 9; i++) {
+  const g = new THREE.Group();
+  for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(2 + Math.random() * 2, 12, 10), M(0xffffff, 1)); s.position.set(j * 2.4 - 5, Math.random(), Math.random() * 2); g.add(s); }
+  g.position.set(-120 + Math.random() * 500, 34 + Math.random() * 12, -60 + Math.random() * 110); scene.add(g); clouds.push(g);
+}
+
+/* ---------- people ---------- */
+const clickables = [];
+function makePerson(o) {
+  const s = o.scale || 1, root = new THREE.Group(), body = new THREE.Group();
+  body.scale.setScalar(s); root.add(body);
+  const mSkin = M(o.skin || 0xf0c29b), mShirt = M(o.shirt), mPants = M(o.pants), mHair = M(o.hair || 0x2a1b12), mShoe = M(0x262626);
+  const mk = (geo, mat, x, y, z, par) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+  const legs = [], arms = [];
+  for (const side of [1, -1]) {
+    const p = new THREE.Group(); p.position.set(0, 0.9, 0.11 * side); body.add(p);
+    mk(new THREE.CapsuleGeometry(0.08, 0.62, 4, 8), mPants, 0, -0.43, 0, p);
+    mk(new THREE.BoxGeometry(0.26, 0.09, 0.13), mShoe, 0.05, -0.85, 0, p);
+    legs.push(p);
+  }
+  const torso = mk(new THREE.CapsuleGeometry(0.2, 0.42, 4, 12), mShirt, 0, 1.22, 0, body); torso.scale.set(0.8, 1, 1.25);
+  for (const side of [1, -1]) {
+    const p = new THREE.Group(); p.position.set(0, 1.45, 0.3 * side); body.add(p);
+    mk(new THREE.CapsuleGeometry(0.06, 0.48, 4, 8), mShirt, 0, -0.3, 0, p);
+    mk(new THREE.SphereGeometry(0.068, 10, 8), mSkin, 0, -0.62, 0, p);
+    arms.push(p);
+  }
+  const head = new THREE.Group(); head.position.set(0, 1.7, 0); body.add(head);
+  mk(new THREE.SphereGeometry(0.155, 18, 14), mSkin, 0, 0, 0, head);
+  const hair = mk(new THREE.SphereGeometry(0.165, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mHair, -0.01, 0.02, 0, head); hair.rotation.z = 0.4;
+  for (const z of [0.055, -0.055]) mk(new THREE.SphereGeometry(0.022, 8, 6), M(0x111111), 0.14, 0.02, z, head);
+  if (o.hat) { mk(new THREE.CylinderGeometry(0.17, 0.19, 0.1, 16), M(o.hat), 0, 0.14, 0, head); mk(new THREE.BoxGeometry(0.16, 0.02, 0.26), M(o.hat), 0.16, 0.1, 0, head); }
+  root.userData = { legs, arms, head, body, s, name: o.name, tip: o.tip, pause: 0 };
+  if (o.tip) clickables.push(root);
+  return root;
+}
+const walkPose = (p, ph, amp) => { const u = p.userData; u.legs[0].rotation.z = Math.sin(ph) * amp; u.legs[1].rotation.z = -Math.sin(ph) * amp; u.arms[0].rotation.z = -Math.sin(ph) * amp * 0.8; u.arms[1].rotation.z = Math.sin(ph) * amp * 0.8; };
+
+/* ---------- buildings ---------- */
+// Store
+const store = new THREE.Group(); store.position.set(6, 0, -6); scene.add(store);
+box(14, 5, 8, M(0xf4efe6, 0.9), 0, 2.5, 0, store);
+box(14.4, 0.4, 8.4, M(0x37617f, 0.6), 0, 5.2, 0, store);
+const glass = new THREE.MeshStandardMaterial({ color: 0x9fd0ea, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.45 });
+box(11, 2.7, 0.1, glass, 0, 1.55, 4.02, store, false);
+for (let i = 0; i < 8; i++) box(1.6, 0.25, 0.9, M(i % 2 ? 0xe8613c : 0xffffff, 0.8), -5.6 + i * 1.6, 3.25, 4.4, store).rotation.x = 0.35;
+for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) box(2.2, 0.35, 0.6, M([0xf2b134, 0x4ea5d9, 0xe8613c, 0x6cc070][(i + j) % 4], 0.8), -4 + i * 4, 0.5 + j * 0.5, 2.5, store);
+const boardA = makeScreen(512, 160, 6, 1.5, store); boardA.g.position.set(0, 4.25, 4.06);
+// rotating sign
+const signRot = new THREE.Group(); signRot.position.set(14, 3.6, -1); scene.add(signRot);
+cyl(0.08, 0.08, 3.6, M(0x555b63, 0.5, 0.5), 14, 1.8, -1);
+{
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#e8613c'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#fff'; x.font = `bold 58px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('營業中', 128, 66);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 0.8), new THREE.MeshStandardMaterial({ map: t })); m.castShadow = true; signRot.add(m);
+}
+// vending machine
+box(1.1, 2, 0.8, M(0x2f6fde, 0.4, 0.2), -2.2, 1, -1.5);
+const vend = makeScreen(128, 160, 0.7, 0.9); vend.g.position.set(-2.2, 1.35, -1.08);
+
+// Apartment
+{
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512; const x = cv.getContext('2d');
+  x.fillStyle = '#d7c4ad'; x.fillRect(0, 0, 256, 512);
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 4; c++) { x.fillStyle = Math.random() < 0.3 ? '#ffe9a8' : '#5d7d96'; x.fillRect(18 + c * 60, 16 + r * 55, 40, 34); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const side = M(0xc9b59e, 0.9), front = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 });
+  const ap = new THREE.Mesh(new THREE.BoxGeometry(10, 18, 8), [side, side, side, side, front, side]); ap.position.set(26, 9, -10); ap.castShadow = ap.receiveShadow = true; scene.add(ap);
+  box(10.4, 0.5, 8.4, M(0x8a7a68), 26, 18.2, -10);
+}
+// House
+const house = new THREE.Group(); house.position.set(-42, 0, -6); scene.add(house);
+box(8, 4.5, 7, M(0xf6d7a7, 0.9), 0, 2.25, 0, house);
+{
+  const sh = new THREE.Shape(); sh.moveTo(-4.6, 0); sh.lineTo(4.6, 0); sh.lineTo(0, 2.8); sh.lineTo(-4.6, 0);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 7.8, bevelEnabled: false }); geo.translate(0, 0, -3.9);
+  const roof = new THREE.Mesh(geo, M(0xb8473a, 0.7)); roof.position.y = 4.5; roof.castShadow = true; house.add(roof);
+}
+box(1.2, 2.2, 0.1, M(0x7a4b2a), 0, 1.1, 3.52, house);
+for (const x of [-2.6, 2.6]) box(1.4, 1.2, 0.1, M(0x9fd0ea, 0.2, 0.2), x, 2.6, 3.52, house);
+box(0.7, 1.8, 0.7, M(0x8c5a46), 2.4, 6.2, -1.5, house);
+// wind spinner on roof ridge
+const spinner = new THREE.Group(); spinner.position.set(-1.5, 7.9, 0); house.add(spinner);
+cyl(0.04, 0.04, 0.9, M(0x333333), -1.5, 7.5, 0, house);
+for (let i = 0; i < 4; i++) { const b = box(0.12, 0.9, 0.04, M([0xe8613c, 0xf2b134, 0x2f6fde, 0x1f9d55][i], 0.6), 0, 0.45, 0, new THREE.Group()); const pv = b.parent; pv.rotation.x = i * Math.PI / 2; spinner.add(pv); }
+
+// Park extras: swings, merry-go-round, bench, board
+const swings = [];
+{
+  const sx = -13, sz = -1;
+  for (const z of [-1.6, 1.6]) { const a = cyl(0.07, 0.07, 3.2, M(0x2f6fde, 0.5, 0.3), sx - 1, 1.5, sz + z); a.rotation.z = 0.3; const b = cyl(0.07, 0.07, 3.2, M(0x2f6fde, 0.5, 0.3), sx + 1, 1.5, sz + z); b.rotation.z = -0.3; }
+  const top = cyl(0.07, 0.07, 3.4, M(0x2f6fde, 0.5, 0.3), sx, 3.0, sz); top.rotation.x = Math.PI / 2;
+  for (const z of [-0.7, 0.7]) {
+    const sw = new THREE.Group(); sw.position.set(sx, 3.0, sz + z); scene.add(sw);
+    for (const dz of [-0.22, 0.22]) cyl(0.015, 0.015, 2.4, M(0x777777), 0, -1.2, dz, sw);
+    box(0.4, 0.06, 0.55, M(0xe8613c, 0.6), 0, -2.4, 0, sw);
+    swings.push(sw);
+  }
+}
+const merry = new THREE.Group(); merry.position.set(-31, 0, 3); scene.add(merry);
+cyl(1.8, 1.8, 0.2, M(0xf2b134, 0.6), 0, 0.3, 0, merry, 24);
+cyl(0.08, 0.08, 1.6, M(0x999999, 0.4, 0.5), 0, 1.1, 0, merry);
+for (let i = 0; i < 4; i++) { const r = cyl(0.04, 0.04, 1.6, M(0xd63a3a, 0.5), 0, 1.3, 0, merry); r.rotation.z = Math.PI / 2; r.rotation.y = i * Math.PI / 4; r.position.y = 1.2; }
+box(2, 0.12, 0.5, M(0x8b5e3c), -17, 0.5, 7.5); box(0.1, 0.5, 0.5, M(0x444444), -17.9, 0.25, 7.5); box(0.1, 0.5, 0.5, M(0x444444), -16.1, 0.25, 7.5);
+const boardC = makeScreen(512, 256, 3.2, 1.6); boardC.g.position.set(-27, 2.2, 7.6);
+cyl(0.07, 0.07, 1.6, M(0x555b63), -27, 0.7, 7.5);
+
+// Traffic light
+const tl = new THREE.Group(); tl.position.set(-10.5, 0, 13.6); scene.add(tl);
+cyl(0.09, 0.09, 4, M(0x444a52, 0.5, 0.4), 0, 2, 0, tl);
+box(0.4, 1.2, 0.4, M(0x22262b, 0.6), 0, 4.2, 0.3, tl);
+const tlLamps = [0xff3b30, 0xffcc00, 0x34c759].map((c, i) => {
+  const m = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: c, emissiveIntensity: 0.1 });
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), m); s.position.set(0, 4.55 - i * 0.36, 0.52); tl.add(s); return m;
+});
+
+/* ---------- Station A: push box ---------- */
+const A = { F: 0, m: 20, surf: 'wood', x: 0, v: 0, f: 0, a: 0, moving: false, ramp: false, hist: [], t: 0, sampleT: 0, end: false };
+const A_X0 = -1.5, A_Z = 4;
+const stripMat = new THREE.MeshStandardMaterial({ color: SURF.wood.color, roughness: 0.6 });
+plane(13, 1.8, stripMat, 4.2, 0.03, A_Z);
+for (let i = 0; i <= 12; i++) { plane(0.04, 1.8, M(0x333333), A_X0 + i, 0.035, A_Z); const s = textSprite(i + 'm', { size: 52, w: 0.6, h: 0.3 }); s.position.set(A_X0 + i, 0.2, A_Z + 1.15); scene.add(s); }
+box(0.3, 1.2, 2.2, M(0x7c8691, 0.6), 10.9, 0.6, A_Z);
+const crateTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = '#c8935a'; x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = '#8a5a2e'; x.lineWidth = 18; x.strokeRect(9, 9, 238, 238);
+  x.lineWidth = 6; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, i * 64); x.lineTo(256, i * 64); x.stroke(); }
+  x.lineWidth = 16; x.beginPath(); x.moveTo(20, 20); x.lineTo(236, 236); x.stroke();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const crate = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.85 }));
+crate.castShadow = crate.receiveShadow = true; scene.add(crate);
+const crateLabel = textSprite('20 kg', { size: 56, w: 1.1, h: 0.55 }); scene.add(crateLabel);
+const arrowF = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x2f6fde, 0.3, 0.2);
+const arrowf = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1, 0xd63a3a, 0.3, 0.2);
+scene.add(arrowF, arrowf);
+const pusher = makePerson({ shirt: 0x2f6fde, pants: 0x2b3440, hat: 0xe8613c, name: '店員小明', tip: '要推動箱子，得先超過「最大靜摩擦力」；一旦滑動起來，摩擦力變成較小的動摩擦力，推起來就輕鬆多了！' });
+pusher.position.z = A_Z; scene.add(pusher);
+const crateSide = () => 0.45 + A.m / 100;
+const aMaxX = () => 10.75 - crateSide() / 2 - A_X0;
+
+function stepA(dt) {
+  const S = SURF[A.surf], N = A.m * G, fs = S.mus * N, fk = S.muk * N;
+  if (A.ramp) { A.F = Math.min(500, A.F + 45 * dt); $('aF').value = Math.round(A.F); if (A.F >= 500) A.ramp = false; }
+  if (!A.moving) {
+    if (A.F > fs && !A.end) A.moving = true;
+    else { A.f = A.F; A.a = 0; A.v = 0; }
+  }
+  if (A.moving) {
+    A.f = fk; A.a = (A.F - fk) / A.m; A.v += A.a * dt;
+    if (A.v <= 0) { A.v = 0; A.moving = false; A.f = Math.min(A.F, fs); A.a = 0; }
+    A.x += A.v * dt;
+    if (A.x >= aMaxX()) { A.x = aMaxX(); A.v = 0; A.moving = false; A.end = true; A.a = 0; A.f = Math.min(A.F, fs); }
+  }
+  A.t += dt; A.sampleT += dt;
+  if (A.sampleT > 0.05) { A.sampleT = 0; A.hist.push([A.t, A.F, A.f]); while (A.hist.length && A.hist[0][0] < A.t - 12) A.hist.shift(); }
+}
+let pushPhase = 0;
+function renderA(dt) {
+  const s = crateSide(), cx = A_X0 + A.x;
+  crate.scale.setScalar(s); crate.position.set(cx, s / 2, A_Z);
+  crateLabel.position.set(cx, s + 0.45, A_Z);
+  const back = cx - s / 2;
+  pusher.position.x = back - (A.F > 0 ? 0.62 : 1.0);
+  const u = pusher.userData;
+  const lean = A.F > 0 ? -Math.min(0.35, 0.1 + A.F / 900) : 0;
+  u.body.rotation.z += (lean - u.body.rotation.z) * Math.min(1, dt * 6);
+  const armTarget = A.F > 0 ? Math.PI / 2 - 0.15 : 0.1;
+  if (A.v > 0.01) { pushPhase += A.v * dt * 5; u.legs[0].rotation.z = Math.sin(pushPhase) * 0.5; u.legs[1].rotation.z = -Math.sin(pushPhase) * 0.5; }
+  else { u.legs[0].rotation.z = A.F > 0 ? -0.35 : 0; u.legs[1].rotation.z = A.F > 0 ? 0.15 : 0; }
+  for (const ar of u.arms) ar.rotation.z += (armTarget - ar.rotation.z) * Math.min(1, dt * 8);
+  const k = 1 / 140;
+  arrowF.visible = A.F > 1; arrowf.visible = A.f > 1;
+  if (arrowF.visible) { arrowF.position.set(back - A.F * k - 0.05, s * 0.55, A_Z - 0.2); arrowF.setLength(A.F * k, 0.25, 0.18); }
+  if (arrowf.visible) { arrowf.position.set(cx, 0.08, A_Z + 0.2); arrowf.setLength(A.f * k, 0.25, 0.18); }
+}
+
+/* ---------- Station B: car braking ---------- */
+const B = { v0: 60, road: 'dry', abs: false, dis: false, phase: 'idle', x: -60, v: 0, timer: 0, xBrake: null, xStop: null, dec: 0 };
+const B_Z = 16;
+function makeCar() {
+  const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
+  const paint = M(0xd7263d, 0.35, 0.3);
+  box(4.2, 0.7, 1.8, paint, 0, 0.72, 0, body);
+  box(2.2, 0.62, 1.6, new THREE.MeshStandardMaterial({ color: 0x24384a, roughness: 0.1, metalness: 0.5 }), -0.25, 1.38, 0, body);
+  box(2.3, 0.1, 1.66, paint, -0.25, 1.73, 0, body);
+  box(0.12, 0.3, 1.82, M(0x333333), 2.12, 0.5, 0, body); box(0.12, 0.3, 1.82, M(0x333333), -2.12, 0.5, 0, body);
+  for (const z of [0.6, -0.6]) {
+    const hl = box(0.06, 0.18, 0.35, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2c0, emissiveIntensity: 0.8 }), 2.12, 0.85, z, body, false);
+  }
+  const brakeMat = new THREE.MeshStandardMaterial({ color: 0x550000, emissive: 0xff1a1a, emissiveIntensity: 0.15 });
+  for (const z of [0.65, -0.65]) box(0.06, 0.18, 0.4, brakeMat, -2.13, 0.88, z, body, false);
+  const driver = makePerson({ shirt: 0xf2b134, pants: 0x333333, scale: 0.68, name: '駕駛王先生', tip: '雨天路面的摩擦係數變小，煞車距離會變長，所以下雨天要放慢車速、拉長跟車距離。' });
+  driver.position.set(-0.1, 0.42, 0.38); car.add(driver);
+  const wheels = [];
+  const wg = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 22).rotateX(Math.PI / 2);
+  for (const x of [1.35, -1.35]) for (const z of [0.86, -0.86]) {
+    const w = new THREE.Mesh(wg, M(0x1b1b1b, 0.9)); w.position.set(x, 0.36, z); w.castShadow = true;
+    box(0.5, 0.08, 0.28, M(0xc9ced4, 0.3, 0.8), 0, 0, 0, w, false); box(0.08, 0.5, 0.28, M(0xc9ced4, 0.3, 0.8), 0, 0, 0, w, false);
+    car.add(w); wheels.push(w);
+  }
+  return { car, body, wheels, brakeMat };
+}
+const CAR = makeCar(); CAR.car.position.set(B.x, 0, B_Z); scene.add(CAR.car);
+const skidMat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.7, depthWrite: false });
+const skids = [0.86, -0.86].map(z => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.24).rotateX(-Math.PI / 2), skidMat); m.position.set(0, 0.04, B_Z + z); m.visible = false; scene.add(m); return m; });
+const flagBrake = new THREE.Group(), flagStop = new THREE.Group();
+[[flagBrake, 0xf2b134, '踩煞車'], [flagStop, 0xd63a3a, '停止']].forEach(([g, c, t]) => {
+  cyl(0.25, 0.32, 0.7, M(c, 0.6), 0, 0.35, 0, g);
+  const s = textSprite(t, { size: 52, color: '#fff', bg: '#' + c.toString(16).padStart(6, '0'), w: 1.8, h: 0.9 }); s.position.y = 1.5; g.add(s);
+  g.visible = false; scene.add(g);
+});
+// warning gantry at 0 m
+const gantry = new THREE.Group(); gantry.position.set(0, 0, 18); scene.add(gantry);
+for (const z of [-4.6, 4.6]) cyl(0.12, 0.12, 6, M(0x5a6470, 0.5, 0.5), 0, 3, z, gantry);
+box(0.3, 0.4, 9.4, M(0x5a6470, 0.5, 0.5), 0, 6, 0, gantry);
+const warnMat = new THREE.MeshStandardMaterial({ color: 0x332200, emissive: 0xffaa00, emissiveIntensity: 0.1 });
+for (const z of [-1.5, 1.5]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), warnMat); l.position.set(-0.25, 5.5, z); gantry.add(l); }
+const gSign = textSprite('偵測線 0 m', { size: 44, color: '#fff', bg: '#1d2733', w: 2.6, h: 1.3 }); gSign.position.set(-0.3, 6.9, 0); gantry.add(gSign);
+// speed display sign
+const speedSign = makeScreen(256, 192, 1.8, 1.35); speedSign.g.position.set(-28, 3, 24.6); speedSign.g.rotation.y = -Math.PI / 5;
+cyl(0.07, 0.07, 3, M(0x555b63), -28, 1.2, 24.6);
+// stopping-distance board
+const boardB = makeScreen(512, 256, 4, 2); boardB.g.position.set(-4, 3.2, 26.2);
+for (const x of [-5.6, -2.4]) cyl(0.08, 0.08, 2.4, M(0x555b63), x, 1.1, 26.1);
+const police = makePerson({ shirt: 0x1c3f7a, pants: 0x1c2a40, hat: 0x1c3f7a, name: '交通警察', tip: '速度變成 2 倍，煞車距離會變成 4 倍（v²）！所以超速非常危險。' });
+police.position.set(-12, 0.15, 12.6); police.rotation.y = -Math.PI / 2; scene.add(police);
+
+const brakeMu = () => (B.abs ? ROAD[B.road].mus : ROAD[B.road].muk);
+const reactT = () => (B.dis ? 1.5 : 0.75);
+function bReset() {
+  B.phase = 'idle'; B.x = -60; B.v = 0; B.timer = 0; B.xBrake = B.xStop = null; B.dec = 0;
+  skids.forEach(s => (s.visible = false)); flagBrake.visible = flagStop.visible = false;
+  CAR.car.position.x = B.x; CAR.body.rotation.z = 0; prevCarX = B.x;
+}
+function stepB(dt) {
+  if (B.phase === 'cruise') { B.x += B.v * dt; if (B.x >= 0) { B.phase = 'react'; B.timer = 0; } }
+  else if (B.phase === 'react') { B.timer += dt; B.x += B.v * dt; if (B.timer >= reactT()) { B.phase = 'brake'; B.xBrake = B.x; } }
+  else if (B.phase === 'brake') {
+    B.dec = brakeMu() * G; B.v -= B.dec * dt;
+    if (B.v <= 0) { B.v = 0; B.phase = 'stop'; B.xStop = B.x; B.dec = 0; } else B.x += B.v * dt;
+  }
+}
+let prevCarX = B.x, wheelSpin = 0;
+function renderB(dt) {
+  CAR.car.position.x = B.x;
+  const locked = B.phase === 'brake' && !B.abs;
+  if (!locked) wheelSpin -= B.v * dt / 0.36;
+  CAR.wheels.forEach(w => (w.rotation.z = wheelSpin));
+  const pitch = B.phase === 'brake' ? -0.035 * brakeMu() : 0;
+  CAR.body.rotation.z += (pitch - CAR.body.rotation.z) * Math.min(1, dt * 6);
+  CAR.brakeMat.emissiveIntensity = B.phase === 'brake' || B.phase === 'stop' ? 2.2 : 0.15;
+  warnMat.emissiveIntensity = B.phase === 'react' || B.phase === 'brake' ? (Math.sin(performance.now() / 90) > 0 ? 2.5 : 0.1) : 0.1;
+  if (B.xBrake !== null) {
+    flagBrake.visible = true; flagBrake.position.set(B.xBrake, 0, 23.2);
+    if (!B.abs) { const L = Math.max(0.01, B.x - B.xBrake); skids.forEach(s => { s.visible = true; s.scale.x = L; s.position.x = B.xBrake + 1.35 + L / 2; }); }
+  }
+  if (B.xStop !== null) { flagStop.visible = true; flagStop.position.set(B.xStop, 0, 23.2); }
+  if (view === 'B') { const d = B.x - prevCarX; camera.position.x += d; controls.target.x += d; }
+  prevCarX = B.x;
+}
+
+/* ---------- Station C: slide ---------- */
+const C = { theta: 35, mat: 'plastic', s: 0, v: 0, t: 0, phase: 'top', vb: null, run: 0, sand: 0 };
+const SL = { x: -22, base: 0.45, bz: 5.5, L: 4, RUN: 2.2 };
+let tower = null;
+const chute = new THREE.Group(); scene.add(chute);
+box(0.8, 0.06, SL.L, M(0x2fb36b, 0.4), 0, -0.03, 0, chute);
+for (const x of [-0.43, 0.43]) box(0.06, 0.25, SL.L, M(0x1f8a50, 0.4), x, 0.1, 0, chute);
+box(0.8, 0.06, SL.RUN, M(0x2fb36b, 0.4), SL.x, SL.base - 0.03, SL.bz + SL.RUN / 2);
+for (const z of [SL.bz + 0.3, SL.bz + SL.RUN - 0.2]) for (const x of [-0.35, 0.35]) cyl(0.04, 0.04, SL.base, M(0x999999, 0.4, 0.5), SL.x + x, SL.base / 2, z);
+const kid = makePerson({ shirt: 0xf26fa8, pants: 0x3a5fcd, hair: 0x3b2615, scale: 0.6, name: '小美', tip: '滑梯越斜越容易溜下去！可是穿雨褲的時候，橡膠和滑梯摩擦好大，我卡在上面了～' });
+const kidOuter = new THREE.Group(), kidInner = new THREE.Group();
+kidOuter.add(kidInner); kidInner.add(kid); kid.position.y = -0.54 + 0.04; scene.add(kidOuter);
+kidOuter.rotation.y = -Math.PI / 2;
+kid.userData.legs.forEach(l => (l.rotation.z = Math.PI / 2 - 0.1));
+kid.userData.arms.forEach(a => (a.rotation.z = 0.5));
+const mom = makePerson({ shirt: 0x8e6fd8, pants: 0x3b3b4f, hair: 0x4a2a18, name: '小美媽媽', tip: '下過雨的溜滑梯摩擦係數變小，小朋友滑到底的速度會更快，要小心衝出去喔！' });
+mom.position.set(-19.5, 0, 8.6); mom.rotation.y = 2.4; scene.add(mom);
+
+function buildTower() {
+  if (tower) { scene.remove(tower); tower.traverse(o => o.geometry && o.geometry.dispose()); }
+  tower = new THREE.Group(); scene.add(tower);
+  const th = C.theta * Math.PI / 180, ty = SL.base + SL.L * Math.sin(th), tz = SL.bz - SL.L * Math.cos(th);
+  chute.position.set(SL.x, (SL.base + ty) / 2, (SL.bz + tz) / 2); chute.rotation.x = th;
+  box(1.2, 0.1, 1.1, M(0xf2b134, 0.6), SL.x, ty - 0.05, tz - 0.55, tower);
+  for (const dx of [-0.55, 0.55]) for (const dz of [-0.05, -1.05]) cyl(0.05, 0.05, ty, M(0xe8613c, 0.5), SL.x + dx, ty / 2, tz + dz, tower);
+  for (const dx of [-0.55, 0.55]) cyl(0.03, 0.03, 0.6, M(0xe8613c, 0.5), SL.x + dx, ty + 0.3, tz - 0.55, tower);
+  const lz = tz - 1.35;
+  for (const dx of [-0.35, 0.35]) cyl(0.035, 0.035, ty + 0.4, M(0x2f6fde, 0.5), SL.x + dx, (ty + 0.4) / 2, lz, tower);
+  for (let y = 0.3; y < ty; y += 0.3) { const r = cyl(0.025, 0.025, 0.7, M(0x2f6fde, 0.5), SL.x, y, lz, tower); r.rotation.z = Math.PI / 2; }
+}
+function placeKid() {
+  const th = C.theta * Math.PI / 180;
+  if (C.phase === 'sand') {
+    kidOuter.position.set(SL.x, 0.05, SL.bz + SL.RUN + C.sand); kidInner.rotation.z = 0;
+    kidInner.position.y = 0.5; return;
+  }
+  kidInner.position.y = 0;
+  if (C.phase === 'runout' || (C.phase === 'done' && C.vb !== null)) {
+    kidOuter.position.set(SL.x, SL.base, SL.bz + C.run); kidInner.rotation.z = 0; return;
+  }
+  const ty = SL.base + SL.L * Math.sin(th), tz = SL.bz - SL.L * Math.cos(th);
+  kidOuter.position.set(SL.x, ty - C.s * Math.sin(th), tz + C.s * Math.cos(th));
+  kidInner.rotation.z = -th + (C.phase === 'stuck' ? Math.sin(performance.now() / 70) * 0.06 : 0);
+}
+function cReset() { Object.assign(C, { s: 0, v: 0, t: 0, phase: 'top', vb: null, run: 0, sand: 0 }); }
+function stepC(dt) {
+  const S = SLIDE[C.mat], th = C.theta * Math.PI / 180;
+  if (C.phase === 'slide') {
+    const a = G * (Math.sin(th) - S.muk * Math.cos(th));
+    C.v += a * dt; C.s += C.v * dt; C.t += dt;
+    if (C.s >= SL.L) { C.s = SL.L; C.vb = C.v; C.phase = 'runout'; C.run = 0; }
+  } else if (C.phase === 'runout') {
+    C.v -= S.muk * G * dt; if (C.v <= 0) { C.v = 0; C.phase = 'done'; }
+    C.run += Math.max(0, C.v) * dt;
+    if (C.run >= SL.RUN && C.v > 0) { C.run = SL.RUN; C.phase = 'sand'; C.sand = 0; }
+  } else if (C.phase === 'sand') {
+    C.v -= 0.6 * G * dt; if (C.v <= 0) { C.v = 0; C.phase = 'sanddone'; }
+    C.sand += Math.max(0, C.v) * dt;
+  }
+}
+
+/* ---------- walkers & other NPCs ---------- */
+const walkerTips = [
+  ['上班族阿哲', '走路時鞋底往後推地面，地面的「靜摩擦力」往前推我，我才能前進！'],
+  ['登山客小芳', '鞋底的花紋能增加摩擦力，下雨天比較不容易滑倒。'],
+  ['騎士阿伯', '如果地面完全沒有摩擦力，我們連一步都走不出去，車子也開不動。'],
+  ['外送員小凱', '摩擦力不全是好事：機車引擎裡加機油，就是為了減少零件之間的摩擦和磨損。']
+];
+const walkers = walkerTips.map(([name, tip], i) => {
+  const p = makePerson({ shirt: [0x4b7f52, 0xd65db1, 0x6b4f3a, 0x18a0a0][i], pants: [0x2b3440, 0x34495e, 0x4a4a4a, 0x22313f][i], hair: [0x1a1a1a, 0x5a3015, 0xcccccc, 0x2a1b12][i], name, tip });
+  const lane = i % 2 ? 25 : 11.6;
+  p.userData.walk = { lane, x: -40 + i * 18, dir: i % 2 ? -1 : 1, min: -48, max: 34, ph: Math.random() * 6, speed: 1.1 + i * 0.12 };
+  p.position.set(p.userData.walk.x, 0.15, lane); scene.add(p); return p;
+});
+const clerk = makePerson({ shirt: 0xe8613c, pants: 0x2b3440, hair: 0x111111, name: '店長阿美', tip: '剛拖完地要放「小心地滑」的牌子，因為水讓鞋底和地板之間的摩擦係數變小了。' });
+clerk.position.set(13, 0, 1.2); clerk.rotation.y = 2.2; scene.add(clerk);
+const grandpa = makePerson({ shirt: 0x7a8f6a, pants: 0x4a4a4a, hair: 0xdddddd, name: '王爺爺', tip: '冬天手冷時搓搓手，摩擦力做功會把動能轉成熱能，手就暖起來了。' });
+grandpa.position.set(-38, 0, -1.2); grandpa.rotation.y = -1.2; scene.add(grandpa);
+
+/* ---------- interaction: click people ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downXY = null, bubbleTarget = null, bubbleTimer = 0;
+canvas.addEventListener('pointerdown', e => (downXY = [e.clientX, e.clientY]));
+canvas.addEventListener('pointerup', e => {
+  if (!downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(clickables, true)[0];
+  if (!hit) return;
+  let o = hit.object; while (o && !clickables.includes(o)) o = o.parent;
+  if (o) talk(o);
+});
+function talk(p) {
+  const u = p.userData; bubbleTarget = p; bubbleTimer = 6; u.pause = 4;
+  $('bubName').textContent = u.name; $('bubText').textContent = u.tip; $('bubble').style.display = 'block';
+  const arm = u.arms[0];
+  if (hasGsap) {
+    gsap.killTweensOf(arm.rotation);
+    gsap.timeline().to(arm.rotation, { x: -2.7, duration: 0.3 }).to(arm.rotation, { x: -2.2, duration: 0.22, repeat: 5, yoyo: true }).to(arm.rotation, { x: 0, duration: 0.35 });
+  }
+  if (audioOn && AU.blip) AU.blip.triggerAttackRelease('E5', '16n');
+}
+const tmpV = new THREE.Vector3();
+function updateBubble(dt) {
+  if (!bubbleTarget) return;
+  bubbleTimer -= dt;
+  if (bubbleTimer <= 0) { $('bubble').style.display = 'none'; bubbleTarget = null; return; }
+  bubbleTarget.userData.head.getWorldPosition(tmpV); tmpV.y += 0.35 * bubbleTarget.userData.s;
+  tmpV.project(camera);
+  const b = $('bubble');
+  if (tmpV.z > 1) { b.style.display = 'none'; return; }
+  b.style.display = 'block';
+  b.style.left = Math.min(innerWidth - 130, Math.max(130, (tmpV.x + 1) / 2 * innerWidth)) + 'px';
+  b.style.top = Math.max(110, (1 - tmpV.y) / 2 * innerHeight) + 'px';
+}
+
+/* ---------- audio (Tone.js) ---------- */
+let audioOn = false, audioReady = false; const AU = {};
+async function initAudio() {
+  await Tone.start();
+  Tone.Destination.volume.value = -4;
+  AU.scrapeG = new Tone.Gain(0).toDestination();
+  AU.scrapeF = new Tone.Filter(500, 'lowpass').connect(AU.scrapeG);
+  new Tone.Noise('brown').connect(AU.scrapeF).start();
+  AU.screechG = new Tone.Gain(0).toDestination();
+  const sf = new Tone.Filter({ frequency: 2600, type: 'bandpass', Q: 6 }).connect(AU.screechG);
+  const sq = new Tone.Oscillator(1900, 'sawtooth').connect(sf).start();
+  new Tone.LFO(11, 1750, 2100).connect(sq.frequency).start();
+  new Tone.Noise('white').connect(new Tone.Filter({ frequency: 3200, type: 'bandpass', Q: 2 }).connect(AU.screechG)).start();
+  AU.engG = new Tone.Gain(0).toDestination();
+  const ef = new Tone.Filter(380, 'lowpass').connect(AU.engG);
+  AU.eng = new Tone.Oscillator(50, 'sawtooth').connect(ef).start();
+  AU.whooshG = new Tone.Gain(0).toDestination();
+  AU.whooshF = new Tone.Filter({ frequency: 900, type: 'bandpass', Q: 0.8 }).connect(AU.whooshG);
+  new Tone.Noise('pink').connect(AU.whooshF).start();
+  AU.blip = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.15, sustain: 0, release: 0.1 } }).toDestination();
+  AU.blip.volume.value = -8;
+  audioReady = true;
+}
+$('snd').onclick = async () => {
+  if (!hasTone) { $('snd').textContent = '音效無法載入'; return; }
+  try { if (!audioReady) await initAudio(); } catch (e) { $('snd').textContent = '音效無法啟動'; return; }
+  audioOn = !audioOn; Tone.Destination.mute = !audioOn;
+  $('snd').textContent = '音效：' + (audioOn ? '開' : '關'); $('snd').classList.toggle('on', audioOn); $('snd').setAttribute('aria-pressed', audioOn);
+};
+let audioT = 0;
+function updateAudio(dt) {
+  audioT += dt; if (!audioOn || !audioReady || audioT < 0.06) return; audioT = 0;
+  const near = v => view === v || view === 'O';
+  AU.scrapeG.gain.rampTo(A.moving && near('A') ? Math.min(0.9, 0.25 + A.v * 0.35) : 0, 0.08);
+  AU.scrapeF.frequency.rampTo(300 + A.v * 500, 0.08);
+  AU.screechG.gain.rampTo(B.phase === 'brake' && !B.abs && near('B') ? 0.09 : 0, 0.05);
+  const run = B.phase === 'cruise' || B.phase === 'react' || B.phase === 'brake';
+  AU.engG.gain.rampTo(run && near('B') ? 0.12 : 0, 0.15);
+  AU.eng.frequency.rampTo(35 + B.v * 3.2, 0.1);
+  const sliding = C.phase === 'slide' || C.phase === 'runout' || C.phase === 'sand';
+  AU.whooshG.gain.rampTo(sliding && near('C') ? Math.min(0.7, C.v * 0.15) : 0, 0.08);
+  AU.whooshF.frequency.rampTo(600 + C.v * 250, 0.08);
+}
+
+/* ---------- HUD canvases ---------- */
+const DPR = Math.min(devicePixelRatio, 2);
+function prep(cv, W, H) { cv.width = W * DPR; cv.height = H * DPR; cv.style.aspectRatio = W + '/' + H; const x = cv.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); return { x, W, H }; }
+const gA = prep($('aGauge'), 320, 175), grA = prep($('aGraph'), 320, 165), gB = prep($('bGauge'), 320, 175), fbd = prep($('cFbd'), 320, 190);
+function dial({ x, W, H }, val, max, o) {
+  x.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H * 0.58, r = Math.min(W * 0.4, H * 0.5), a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+  const ang = v => a0 + (a1 - a0) * Math.max(0, Math.min(1, v / max));
+  x.lineCap = 'round'; x.lineWidth = 12; x.strokeStyle = '#e6ebf0'; x.beginPath(); x.arc(cx, cy, r, a0, a1); x.stroke();
+  (o.zones || []).forEach(z => { x.strokeStyle = z.c; x.beginPath(); x.arc(cx, cy, r, ang(z.from), ang(Math.max(z.from + 0.001, z.to))); x.stroke(); });
+  x.lineWidth = 2; x.strokeStyle = '#7a8794'; x.fillStyle = '#5b6876'; x.font = '11px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const n = o.ticks || 5;
+  for (let i = 0; i <= n; i++) { const v = max * i / n, a = ang(v); x.beginPath(); x.moveTo(cx + Math.cos(a) * (r - 20), cy + Math.sin(a) * (r - 20)); x.lineTo(cx + Math.cos(a) * (r - 9), cy + Math.sin(a) * (r - 9)); x.stroke(); x.fillText(Math.round(v), cx + Math.cos(a) * (r - 32), cy + Math.sin(a) * (r - 32)); }
+  if (o.marker) { const a = ang(o.marker.v); x.strokeStyle = o.marker.c; x.lineWidth = 4; x.beginPath(); x.moveTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14)); x.lineTo(cx + Math.cos(a) * (r + 10), cy + Math.sin(a) * (r + 10)); x.stroke(); }
+  const a = ang(val); x.strokeStyle = '#1d2733'; x.lineWidth = 4; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * (r - 16), cy + Math.sin(a) * (r - 16)); x.stroke();
+  x.fillStyle = '#1d2733'; x.beginPath(); x.arc(cx, cy, 7, 0, 7); x.fill();
+  x.font = 'bold 22px sans-serif'; x.fillText(o.text, cx, cy + r * 0.42);
+  x.font = '12px ' + FONT; x.fillStyle = '#5b6876'; x.fillText(o.label, cx, cy + r * 0.42 + 21);
+  if (o.legend) { x.textAlign = 'left'; x.fillStyle = o.marker.c; x.fillText(o.legend, 8, 14); }
+}
+function drawGraphA() {
+  const { x, W, H } = grA; x.clearRect(0, 0, W, H);
+  const S = SURF[A.surf], fs = S.mus * A.m * G, yMax = Math.max(500, fs * 1.15);
+  const L = 36, Rr = W - 8, T = 22, Bt = H - 22;
+  x.strokeStyle = '#dde3ea'; x.lineWidth = 1; x.fillStyle = '#5b6876'; x.font = '10px sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) { const y = Bt - (Bt - T) * i / 4; x.beginPath(); x.moveTo(L, y); x.lineTo(Rr, y); x.stroke(); x.fillText(Math.round(yMax * i / 4), L - 4, y); }
+  const yOf = v => Bt - (Bt - T) * v / yMax, t1 = A.t, t0 = t1 - 12, xOf = t => L + (Rr - L) * (t - t0) / 12;
+  x.setLineDash([5, 4]); x.strokeStyle = '#b06a00'; x.beginPath(); x.moveTo(L, yOf(fs)); x.lineTo(Rr, yOf(fs)); x.stroke();
+  x.strokeStyle = '#999'; x.beginPath(); x.moveTo(L, yOf(S.muk * A.m * G)); x.lineTo(Rr, yOf(S.muk * A.m * G)); x.stroke(); x.setLineDash([]);
+  for (const [k, c] of [[1, '#2f6fde'], [2, '#d63a3a']]) { x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); A.hist.forEach((h, i) => { const px = xOf(h[0]), py = yOf(h[k]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+  x.textAlign = 'left'; x.font = '11px ' + FONT;
+  x.fillStyle = '#2f6fde'; x.fillText('推力 F', L, 10); x.fillStyle = '#d63a3a'; x.fillText('摩擦力 f', L + 54, 10);
+  x.fillStyle = '#b06a00'; x.fillText('--- 最大靜摩擦', L + 118, 10); x.fillStyle = '#5b6876'; x.textAlign = 'right'; x.fillText('時間（最近 12 秒）→', Rr, H - 8);
+}
+function arrow(x, x0, y0, x1, y1, c, label) {
+  const a = Math.atan2(y1 - y0, x1 - x0); x.strokeStyle = x.fillStyle = c; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - 10 * Math.cos(a - 0.4), y1 - 10 * Math.sin(a - 0.4)); x.lineTo(x1 - 10 * Math.cos(a + 0.4), y1 - 10 * Math.sin(a + 0.4)); x.fill();
+  if (label) { x.font = 'bold 13px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, x1 + 16 * Math.cos(a), y1 + 16 * Math.sin(a)); }
+}
+function drawFbd() {
+  const { x, W, H } = fbd; x.clearRect(0, 0, W, H);
+  const th = C.theta * Math.PI / 180, S = SLIDE[C.mat];
+  const bx = W - 30, by = H - 22, len = Math.min((W - 70) / Math.cos(th), (H - 40) / Math.sin(th));
+  const tx = bx - len * Math.cos(th), ty = by - len * Math.sin(th);
+  x.fillStyle = '#e4f3ea'; x.beginPath(); x.moveTo(tx, ty); x.lineTo(bx, by); x.lineTo(tx, by); x.closePath(); x.fill();
+  x.strokeStyle = '#1f9d55'; x.lineWidth = 3; x.beginPath(); x.moveTo(tx, ty); x.lineTo(bx, by); x.stroke();
+  x.fillStyle = '#5b6876'; x.font = '12px sans-serif'; x.textAlign = 'left'; x.fillText('θ = ' + C.theta + '°', bx - 70, by - 6);
+  const mx = (tx + bx) / 2, my = (ty + by) / 2, dx = Math.cos(th), dy = Math.sin(th), nx = dy, ny = -dx;
+  const cx = mx + nx * 14, cy = my + ny * 14;
+  x.save(); x.translate(cx, cy); x.rotate(th); x.fillStyle = '#f26fa8'; x.fillRect(-14, -14, 28, 28); x.restore();
+  const k = 46;
+  arrow(x, cx, cy, cx, cy + k, '#1d2733', 'mg');
+  arrow(x, cx, cy, cx + nx * k * Math.cos(th), cy + ny * k * Math.cos(th), '#2f6fde', 'N');
+  const sliding = Math.tan(th) > S.mus;
+  const fMag = sliding ? S.muk * Math.cos(th) : Math.sin(th);
+  arrow(x, cx, cy, cx - dx * k * fMag, cy - dy * k * fMag, '#d63a3a', 'f');
+  x.setLineDash([4, 3]); x.strokeStyle = '#999'; x.lineWidth = 1.5;
+  x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + dx * k * Math.sin(th), cy + dy * k * Math.sin(th)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#777'; x.font = '11px sans-serif'; x.textAlign = 'left'; x.fillText('mg sinθ', cx + dx * k * Math.sin(th) + 4, cy + dy * k * Math.sin(th) + 12);
+  x.fillStyle = '#1d2733'; x.font = '12px ' + FONT; x.fillText(sliding ? 'f = μk·mg cosθ（動摩擦）' : 'f = mg sinθ（靜摩擦撐住）', 8, 16);
+}
+
+/* ---------- in-scene displays ---------- */
+function drawBoardA() {
+  const { ctx: x, w, h } = boardA, S = SURF[A.surf], fs = S.mus * A.m * G;
+  x.fillStyle = '#0d1117'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#ffb347'; x.font = `bold 30px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('推箱子實驗站｜' + S.name, 18, 12);
+  x.font = `bold 34px ${FONT}`; x.fillStyle = '#7fb8ff'; x.fillText('F ' + Math.round(A.F) + ' N', 18, 62);
+  x.fillStyle = '#ff7a7a'; x.fillText('f ' + Math.round(A.f) + ' N', 200, 62);
+  x.fillStyle = A.moving ? '#66e08a' : '#ffd166'; x.fillText(A.moving ? '滑動中' : '靜止', 380, 62);
+  x.fillStyle = '#333a44'; x.fillRect(18, 120, w - 36, 16);
+  x.fillStyle = A.F > fs ? '#66e08a' : '#ffd166'; x.fillRect(18, 120, (w - 36) * Math.min(1, A.F / Math.max(1, fs)), 16);
+  boardA.tex.needsUpdate = true;
+}
+function drawSpeedSign() {
+  const { ctx: x, w, h } = speedSign, kmh = B.v * 3.6;
+  x.fillStyle = '#05070a'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#ffffff'; x.font = `bold 26px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('您的車速', w / 2, 10);
+  const over = kmh > 50.5, blink = over && Math.sin(performance.now() / 160) > 0;
+  x.fillStyle = over ? (blink ? '#ff3b30' : '#661010') : '#34ff7a'; x.font = 'bold 88px monospace'; x.fillText(Math.round(kmh), w / 2, 44);
+  x.fillStyle = over ? '#ff8a80' : '#9ad7ff'; x.font = `bold 22px ${FONT}`; x.fillText(over ? '速限 50 請減速' : 'km/h', w / 2, 150);
+  speedSign.tex.needsUpdate = true;
+}
+function drawBoardB() {
+  const { ctx: x, w, h } = boardB, v0 = B.v0 / 3.6, mu = brakeMu();
+  const dr = v0 * reactT(), db = v0 * v0 / (2 * mu * G);
+  x.fillStyle = '#10213a'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#ffd166'; x.font = `bold 30px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'top';
+  x.fillText('停車距離看板｜' + ROAD[B.road].name, 18, 12);
+  x.font = `bold 28px ${FONT}`; x.fillStyle = '#e6edf5';
+  x.fillText(`車速 ${B.v0} km/h　${B.abs ? 'ABS' : '車輪鎖死'}`, 18, 58);
+  const tot = dr + db, bw = w - 36, sc = bw / Math.max(tot, 60);
+  x.fillStyle = '#4ea5d9'; x.fillRect(18, 108, dr * sc, 34); x.fillStyle = '#e8613c'; x.fillRect(18 + dr * sc, 108, db * sc, 34);
+  x.font = `24px ${FONT}`; x.fillStyle = '#9ad7ff'; x.fillText('反應 ' + fmt(dr) + ' m', 18, 156); x.fillStyle = '#ffab91'; x.fillText('煞車 ' + fmt(db) + ' m', 210, 156);
+  x.fillStyle = '#fff'; x.font = `bold 32px ${FONT}`; x.fillText('預測總長 ' + fmt(tot) + ' m', 18, 196);
+  boardB.tex.needsUpdate = true;
+}
+function drawBoardC() {
+  const { ctx: x, w, h } = boardC, S = SLIDE[C.mat], th = C.theta * Math.PI / 180, slides = Math.tan(th) > S.mus;
+  x.fillStyle = '#0e2a1c'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#9ef0b8'; x.font = `bold 30px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('溜滑梯計分板', 18, 12);
+  x.fillStyle = '#fff'; x.font = `bold 30px ${FONT}`;
+  x.fillText(`θ = ${C.theta}°   tanθ = ${Math.tan(th).toFixed(2)}`, 18, 62);
+  x.fillText(`μs = ${S.mus}   μk = ${S.muk}`, 18, 106);
+  x.fillStyle = slides ? '#66e08a' : '#ff8a80'; x.font = `bold 34px ${FONT}`;
+  x.fillText(slides ? 'tanθ > μs → 會滑下來' : 'tanθ ≤ μs → 卡住不動', 18, 154);
+  x.fillStyle = '#ffd166'; x.font = `26px ${FONT}`;
+  x.fillText(C.vb !== null ? `底部速度 ${C.vb.toFixed(2)} m/s` : '等待出發', 18, 206);
+  boardC.tex.needsUpdate = true;
+}
+let vendT = 0;
+function drawVend(dt) {
+  vendT += dt; const { ctx: x, w, h } = vend;
+  x.fillStyle = '#0b1a33'; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6; i++) { x.fillStyle = `hsl(${(vendT * 60 + i * 50) % 360},70%,60%)`; x.fillRect(14 + (i % 3) * 36, 20 + Math.floor(i / 3) * 52, 28, 42); }
+  x.fillStyle = '#fff'; x.font = `bold 18px ${FONT}`; x.textAlign = 'center'; x.fillText('冷飲 25 元', w / 2, 140);
+  vend.tex.needsUpdate = true;
+}
+
+/* ---------- HUD text ---------- */
+function setState(el, text, cls) { el.textContent = text; el.className = 'state' + (cls ? ' ' + cls : ''); }
+function hudA() {
+  const S = SURF[A.surf], N = A.m * G, fs = S.mus * N, fk = S.muk * N;
+  $('aFv').textContent = Math.round(A.F) + ' N'; $('aMv').textContent = A.m + ' kg';
+  $('aN').textContent = fmt(N) + ' N'; $('aFs').textContent = fmt(fs) + ' N'; $('aFk').textContent = fmt(fk) + ' N';
+  $('aFn').textContent = fmt(A.f) + ' N'; $('aA').textContent = fmt(A.a, 2) + ' m/s²'; $('aV').textContent = fmt(A.v, 2) + ' m/s';
+  if (A.end) setState($('aState'), '箱子已推到牆邊，按「箱子歸位」再試一次', 'mid');
+  else if (A.moving) setState($('aState'), A.a >= 0 ? '滑動中：動摩擦力 f = μkN' : '減速中：推力小於動摩擦力', 'warn');
+  else setState($('aState'), A.F > 0 ? `靜止：靜摩擦力 = 推力 = ${Math.round(A.f)} N` : '靜止：沒有推力，摩擦力為 0');
+  dial(gA, A.F, 500, { ticks: 5, text: Math.round(A.F) + ' N', label: '測力計：推力 F', marker: { v: fs, c: '#b06a00' }, legend: '▍最大靜摩擦 ' + Math.round(fs) + ' N', zones: [{ from: 0, to: Math.min(fs, 500), c: '#ffe3b3' }] });
+  drawGraphA();
+}
+function hudB() {
+  const v0 = B.v0 / 3.6, mu = brakeMu(), dr = v0 * reactT(), db = v0 * v0 / (2 * mu * G);
+  $('bVv').textContent = B.v0 + ' km/h';
+  $('bPr').textContent = fmt(dr) + ' m'; $('bPb').textContent = fmt(db) + ' m'; $('bPt').textContent = fmt(dr + db) + ' m';
+  $('bAt').textContent = B.xStop !== null ? fmt(B.xStop) + ' m' : (B.phase === 'idle' || B.x < 0 ? '–' : '行駛中 ' + fmt(B.x) + ' m');
+  $('bDec').textContent = fmt(mu * G) + ' m/s²'; $('bMu').textContent = (B.abs ? 'μs = ' : 'μk = ') + mu;
+  const msg = { idle: ['等待出發：車子停在 −60 m', 'mid'], cruise: [`以 ${B.v0} km/h 等速前進`, ''], react: [`駕駛看到危險！反應中 ${B.timer.toFixed(2)} s`, 'mid'], brake: [B.abs ? 'ABS 煞車：輪胎滾動，靜摩擦力減速' : '車輪鎖死滑行：動摩擦力減速', 'warn'], stop: [`停住了！停止距離 ${fmt(B.xStop)} m`, ''] }[B.phase];
+  setState($('bState'), msg[0], msg[1]);
+  dial(gB, B.v * 3.6, 120, { ticks: 6, text: Math.round(B.v * 3.6) + ' km/h', label: '車速表', zones: [{ from: 50, to: 120, c: '#fde1e1' }] });
+}
+function hudC() {
+  const S = SLIDE[C.mat], th = C.theta * Math.PI / 180, slides = Math.tan(th) > S.mus;
+  const a = slides ? G * (Math.sin(th) - S.muk * Math.cos(th)) : 0;
+  $('cTv').textContent = C.theta + '°';
+  $('cTan').textContent = Math.tan(th).toFixed(3); $('cCrit').textContent = (Math.atan(S.mus) * 180 / Math.PI).toFixed(1) + '°';
+  $('cA').textContent = fmt(a, 2) + ' m/s²';
+  $('cTime').textContent = C.t ? C.t.toFixed(2) + ' s' : (slides ? (Math.sqrt(2 * SL.L / a)).toFixed(2) + ' s（預測）' : '–');
+  $('cVb').textContent = C.vb !== null ? C.vb.toFixed(2) + ' m/s' : (slides ? Math.sqrt(2 * a * SL.L).toFixed(2) + ' m/s（預測）' : '–');
+  const vb = slides ? Math.sqrt(2 * a * SL.L) : 0, runD = vb * vb / (2 * S.muk * G);
+  $('cRun').textContent = slides ? (runD > SL.RUN ? '衝出平台！' : runD.toFixed(2) + ' m') : '–';
+  const msg = { top: ['坐在頂端，按「溜下去！」', 'mid'], stuck: [`卡住了！tanθ = ${Math.tan(th).toFixed(2)} ≤ μs = ${S.mus}`, 'warn'], slide: [`下滑中 v = ${C.v.toFixed(2)} m/s`, ''], runout: ['在平台上減速（動摩擦）', ''], done: ['停在滑梯平台上', ''], sand: ['衝出平台，掉進沙坑！', 'warn'], sanddone: ['停在沙坑裡，太快了要小心', 'warn'] }[C.phase];
+  setState($('cState'), msg[0], msg[1]);
+  drawFbd();
+}
+
+/* ---------- UI wiring ---------- */
+$('aF').oninput = e => { A.ramp = false; A.F = +e.target.value; };
+$('aM').oninput = e => { A.m = +e.target.value; crateLabel.material.map.dispose(); const s = textSprite(A.m + ' kg', { size: 56 }); crateLabel.material.map = s.material.map; if (A.x > aMaxX()) A.x = aMaxX(); };
+$('aS').onchange = e => { A.surf = e.target.value; stripMat.color.setHex(SURF[A.surf].color); };
+$('aRamp').onclick = () => { if (A.end) aReset(); A.F = 0; A.hist = []; A.ramp = true; };
+$('aStop').onclick = () => { A.ramp = false; A.F = 0; $('aF').value = 0; };
+function aReset() { Object.assign(A, { x: 0, v: 0, a: 0, moving: false, end: false, ramp: false, F: 0 }); $('aF').value = 0; }
+$('aReset').onclick = aReset;
+$('bV').oninput = e => { B.v0 = +e.target.value; };
+$('bR').onchange = e => { B.road = e.target.value; roadMat.color.setHex(ROAD[B.road].color); };
+$('bAbs').onchange = e => { B.abs = e.target.checked; };
+$('bDis').onchange = e => { B.dis = e.target.checked; };
+$('bGo').onclick = () => { bReset(); B.phase = 'cruise'; B.v = B.v0 / 3.6; if (view !== 'B') go('B'); };
+$('bReset').onclick = () => { bReset(); go('B'); };
+$('cT').oninput = e => { C.theta = +e.target.value; cReset(); buildTower(); };
+$('cM').onchange = e => { C.mat = e.target.value; cReset(); };
+$('cGo').onclick = () => { cReset(); const S = SLIDE[C.mat]; C.phase = Math.tan(C.theta * Math.PI / 180) > S.mus ? 'slide' : 'stuck'; if (view !== 'C') go('C'); };
+$('cReset').onclick = cReset;
+$('fold').onclick = () => { const p = $('panel'); p.classList.toggle('collapsed'); $('fold').textContent = p.classList.contains('collapsed') ? '展開' : '收合'; };
+$('hlp').onclick = () => $('help').classList.add('on');
+$('helpClose').onclick = () => $('help').classList.remove('on');
+$('help').onclick = e => { if (e.target.id === 'help') $('help').classList.remove('on'); };
+
+let view = 'O';
+const TITLES = { O: '小鎮導覽', A: '① 推箱子：靜摩擦 vs 動摩擦', B: '② 汽車煞車：停止距離', C: '③ 溜滑梯：斜面上的摩擦力' };
+function viewFor(v) {
+  if (v === 'B') return { pos: [B.x - 9, 5.5, 31], tgt: [B.x + 8, 1, B_Z] };
+  return VIEWS[v];
+}
+function go(v) {
+  view = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec' + v));
+  $('pTitle').textContent = TITLES[v];
+  const t = viewFor(v);
+  if (camera.aspect < 1) { const k = 1.9; t.pos = t.pos.map((p, i) => t.tgt[i] + (p - t.tgt[i]) * k); }
+  if (hasGsap) {
+    gsap.killTweensOf(camera.position); gsap.killTweensOf(controls.target);
+    gsap.to(camera.position, { x: t.pos[0], y: t.pos[1], z: t.pos[2], duration: 1.4, ease: 'power2.inOut' });
+    gsap.to(controls.target, { x: t.tgt[0], y: t.tgt[1], z: t.tgt[2], duration: 1.4, ease: 'power2.inOut' });
+  } else { camera.position.set(...t.pos); controls.target.set(...t.tgt); }
+}
+document.querySelectorAll('#nav button').forEach(b => (b.onclick = () => go(b.dataset.v)));
+document.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => go(b.dataset.go)));
+
+/* ---------- loop ---------- */
+buildTower(); bReset();
+const clock = new THREE.Clock();
+let hudT = 0, dispT = 0, el = 0;
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05); el += dt;
+  const n = Math.ceil(dt / (1 / 240)), h = dt / n;
+  for (let i = 0; i < n; i++) { stepA(h); stepB(h); stepC(h); }
+  renderA(dt); renderB(dt); placeKid();
+  // ambient motion
+  signRot.rotation.y += dt * 0.8; spinner.rotation.x += dt * 4; merry.rotation.y += dt * 0.6;
+  swings.forEach((s, i) => (s.rotation.z = Math.sin(el * 1.9 + i * 1.3) * 0.45));
+  clouds.forEach(c => { c.position.x += dt * 1.5; if (c.position.x > 420) c.position.x = -140; });
+  const cyc = el % 14; tlLamps[0].emissiveIntensity = cyc >= 8 ? 2.5 : 0.08; tlLamps[1].emissiveIntensity = cyc >= 6 && cyc < 8 ? 2.5 : 0.08; tlLamps[2].emissiveIntensity = cyc < 6 ? 2.5 : 0.08;
+  walkers.forEach(p => {
+    const w = p.userData.walk;
+    if (p.userData.pause > 0) { p.userData.pause -= dt; walkPose(p, 0, 0); p.rotation.y += (-Math.atan2(camera.position.z - p.position.z, camera.position.x - p.position.x) - p.rotation.y) * 0.1; return; }
+    w.x += w.dir * w.speed * dt; if (w.x > w.max) w.dir = -1; if (w.x < w.min) w.dir = 1;
+    p.position.x = w.x; p.rotation.y = w.dir > 0 ? 0 : Math.PI; w.ph += dt * w.speed * 5; walkPose(p, w.ph, 0.5);
+  });
+  grandpa.userData.arms[1].rotation.z = Math.sin(el * 3) * 0.4 + 0.3;
+  sun.position.copy(controls.target).add(SUN_OFF); sun.target.position.copy(controls.target);
+  controls.update();
+  hudT += dt; if (hudT > 0.07) { hudT = 0; if (view === 'A') hudA(); else if (view === 'B') hudB(); else if (view === 'C') hudC(); }
+  dispT += dt; if (dispT > 0.12) { dispT = 0; drawBoardA(); drawSpeedSign(); drawBoardB(); drawBoardC(); drawVend(0.12); }
+  updateBubble(dt); updateAudio(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('help').classList.remove('on'); });
+if (innerWidth < 760) { $('panel').classList.add('collapsed'); $('fold').textContent = '展開'; }
+$('loading').remove();
+tick();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
